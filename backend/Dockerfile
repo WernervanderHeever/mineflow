@@ -9,7 +9,7 @@ COPY src ./src
 RUN mvn -B -ntp -DskipTests package && cp target/mineflow-backend-*.jar app.jar
 
 # ---- Runtime stage --------------------------------------------------------------------------
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S mineflow && adduser -S mineflow -G mineflow \
     && mkdir -p /app/data/documents && chown -R mineflow:mineflow /app
 WORKDIR /app
