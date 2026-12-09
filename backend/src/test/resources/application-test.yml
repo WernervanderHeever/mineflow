@@ -1,0 +1,24 @@
+mineflow:
+  security:
+    jwt-secret: test-secret-for-automated-tests-only-0123456789
+    credential-key: dGVzdC1vbmx5LWNyZWRlbnRpYWwta2V5LTMyYnl0ZXM=
+  bootstrap:
+    admin-email: platform-admin@mineflow.test
+    admin-password: Platform-Admin-Test-2026!
+  outbox:
+    poll-interval: PT0.2S
+  rate-limit:
+    enabled: false
+  documents:
+    storage-path: ${java.io.tmpdir}/mineflow-test-documents
+  integrations:
+    scheduler-enabled: false
+    allow-insecure-http: true
+
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          initial-interval: 100ms
+          max-interval: 500ms

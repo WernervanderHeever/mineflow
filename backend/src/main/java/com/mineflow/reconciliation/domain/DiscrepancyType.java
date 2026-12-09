@@ -1,0 +1,14 @@
+package com.mineflow.reconciliation.domain;
+
+public enum DiscrepancyType {
+    QUANTITY_MISMATCH,
+    PRICE_MISMATCH,
+    SUPPLIER_MISMATCH,
+    DUPLICATE_INVOICE,
+    MISSING_PURCHASE_ORDER,
+    MISSING_GOODS_RECEIVED,
+    CURRENCY_MISMATCH,
+    TAX_MISMATCH,
+    TOTAL_MISMATCH,
+    ITEM_MISMATCH
+}
