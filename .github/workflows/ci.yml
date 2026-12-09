@@ -70,7 +70,7 @@ jobs:
         run: docker build -t mineflow-backend:${{ github.sha }} backend
 
       - name: Scan dependencies and image (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: mineflow-backend:${{ github.sha }}
           severity: CRITICAL,HIGH
