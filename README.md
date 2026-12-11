@@ -8,15 +8,16 @@ lifecycle without replacing existing ERPs:
 Purchase Order → Supplier Confirmation → Delivery → Goods Received → Invoice → Three-way Reconciliation → Export
 ```
 
-Built with Java 21, Spring Boot 3.5, PostgreSQL, RabbitMQ and Flyway, as a modular monolith (see
-[architecture overview](docs/architecture/overview.md)).
+Backend: Java 21, Spring Boot 3.5, PostgreSQL, RabbitMQ and Flyway, as a modular monolith (see
+[architecture overview](docs/architecture/overview.md)). Web app: React 19, TypeScript and Vite (see
+[frontend/README.md](frontend/README.md)).
 
 ---
 
 ## Status
 
-This repository contains the **MVP backend** described in the engineering specification. The React web
-application is not built yet.
+This repository contains the MVP described in the engineering specification: the backend API and the web
+application.
 
 | Area | State |
 |---|---|
@@ -31,10 +32,10 @@ application is not built yet.
 | In-app and email notifications | ✅ |
 | Immutable audit trail with correlation IDs | ✅ |
 | Integration framework: CSV file connector (PO import, invoice export), generic REST pull connector | ✅ |
-| Operational dashboards (buyer, warehouse, finance, supplier, platform) | ✅ API only |
+| Operational dashboards (buyer, warehouse, finance, supplier, platform) | ✅ |
+| Web app: role-based screens for the whole workflow, administration and audit | ✅ |
 | SAP / Sage connectors | ⏳ need vendor API access and documentation (see spec 7.9) |
 | S3-compatible document storage, Redis-backed rate limiting | ⏳ [ADR-0007](docs/decisions/0007-document-storage.md), [ADR-0013](docs/decisions/0013-rate-limits-and-scaling.md) |
-| Web frontend | ⏳ next phase |
 | Deployment pipeline, backups, POPIA review | ⏳ open ADRs [0010](docs/decisions/0010-data-retention-popia.md)–[0012](docs/decisions/0012-deployment-provider.md) |
 
 ## Quick start
@@ -50,11 +51,13 @@ cd backend
 SPRING_PROFILES_ACTIVE=dev mvn spring-boot:run
 ```
 
+- Web app: `cd frontend && npm install && npm run dev`, then http://localhost:5173
 - API docs (Swagger UI): http://localhost:8080/swagger-ui.html
 - Health: http://localhost:8080/actuator/health
 - RabbitMQ UI: http://localhost:15672 (guest/guest). Mailpit UI: http://localhost:8025
 
-To run everything in containers: `cp .env.example .env`, fill in the secrets, then `docker compose up -d --build`.
+To run everything in containers: `docker compose up -d --build`, then open http://localhost:3000. For anything
+beyond local use, `cp .env.example .env` and set real secrets.
 
 The dev profile creates the platform administrator `admin@mineflow.local` / `ChangeMe-Admin-2026!`.
 **Never use the dev profile outside a developer machine.**
@@ -131,8 +134,12 @@ mvn verify   # + integration tests against real PostgreSQL and RabbitMQ via Test
 | `TenantIsolationIT` | Cross-tenant reads and writes, 401/403 handling, pending organisations, refresh-token rotation and reuse detection |
 | `IdempotencyIT` | Idempotency-Key replay, payload mismatch, business-key de-duplication |
 
-CI (GitHub Actions) runs `mvn verify`, builds the container image and scans it with Trivy. CodeQL runs static
-analysis.
+The web app has Vitest unit tests (`npm test`) and a Playwright browser test (`frontend/e2e`) that performs the
+whole workflow through the UI as a platform admin, an operator and a supplier.
+
+CI (GitHub Actions) runs the backend tests, the frontend type-check, tests and build, builds both container
+images (Trivy scan), then starts the full stack with Docker Compose and runs the browser test against it.
+CodeQL runs static analysis.
 
 ## Configuration
 

@@ -119,8 +119,12 @@ public class InvoiceService implements InvoiceFacade {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<InvoiceDetails> list(InvoiceStatus status, int page, int size) {
+    public PageResponse<InvoiceDetails> list(InvoiceStatus status, UUID purchaseOrderId, int page, int size) {
         UUID tenantId = SecurityUtils.currentUser().tenantId();
+        if (purchaseOrderId != null) {
+            return PageResponse.from(invoices.findVisibleForOrder(tenantId, purchaseOrderId,
+                    PageRequests.newestFirst(page, size)), InvoiceDetails::from);
+        }
         Page<Invoice> result = status == null
                 ? invoices.findVisible(tenantId, PageRequests.newestFirst(page, size))
                 : invoices.findVisibleByStatus(tenantId, status, PageRequests.newestFirst(page, size));

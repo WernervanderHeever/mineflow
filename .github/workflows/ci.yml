@@ -59,17 +59,60 @@ jobs:
             backend/target/surefire-reports/
             backend/target/failsafe-reports/
 
-  container:
-    name: Container image and vulnerability scan
+  frontend:
+    name: Frontend type-check, unit tests and build
     runs-on: ubuntu-latest
-    needs: build-and-test
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build image
-        run: docker build -t mineflow-backend:${{ github.sha }} backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Scan dependencies and image (Trivy)
+      - run: npm ci --no-audit --no-fund
+      - name: Type-check, test and build
+        shell: bash
+        run: |
+          set -o pipefail
+          { npm run typecheck && npm test && npx vite build; } 2>&1 | tee build.log
+
+      - name: Annotate failures
+        if: failure()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          msg=$(grep -E 'error TS|FAIL|AssertionError|Error:|expected|✗|×' build.log | head -80 | sed -E 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')
+          if [ -n "$msg" ]; then echo "::error title=Frontend failures::$msg"; fi
+          exit 0
+
+  container:
+    name: Container images and vulnerability scan
+    runs-on: ubuntu-latest
+    needs: [build-and-test, frontend]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build images
+        shell: bash
+        run: |
+          set -o pipefail
+          { docker build -t mineflow-backend:${{ github.sha }} backend && docker build -t mineflow-frontend:${{ github.sha }} frontend; } 2>&1 | tee build.log
+
+      - name: Annotate failures
+        if: failure()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          msg=$(grep -vE '^#[0-9]+ (sha256|extracting|DONE|CACHED|\[internal\])' build.log | tail -60 | sed -E 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')
+          echo "::error title=Image build failed::$msg"
+          exit 0
+
+      - name: Scan backend image (Trivy)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: mineflow-backend:${{ github.sha }}
@@ -78,3 +121,55 @@ jobs:
           format: table
           # Report-only until a vulnerability triage process is agreed; switch to '1' to block merges.
           exit-code: '0'
+
+  e2e:
+    name: End-to-end (web app + API + database + broker)
+    runs-on: ubuntu-latest
+    needs: [build-and-test, frontend]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Start the full stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Install Playwright
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        working-directory: frontend
+        shell: bash
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          npx playwright test 2>&1 | tee e2e.log
+
+      - name: Annotate failures
+        if: failure()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          enc() { sed -E 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}'; }
+          if [ -f frontend/e2e.log ]; then
+            msg=$(grep -vE '^\s+at ' frontend/e2e.log | grep -A25 -E 'Error|✘|failed' | head -120 | enc)
+            [ -n "$msg" ] && echo "::error title=Browser test failures::$msg"
+          fi
+          logs=$(docker compose logs --no-color --tail 60 backend frontend 2>&1 | grep -E 'ERROR|WARN|Exception|error|emerg' | head -60 | enc)
+          [ -n "$logs" ] && echo "::error title=Service logs::$logs"
+          exit 0
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/

@@ -89,9 +89,10 @@ public class InvoiceController {
 
     @GetMapping
     public PageResponse<InvoiceDetails> list(@RequestParam(required = false) InvoiceStatus status,
+                                             @RequestParam(required = false) UUID purchaseOrderId,
                                              @RequestParam(defaultValue = "0") int page,
                                              @RequestParam(defaultValue = "50") int size) {
-        return service.list(status, page, size);
+        return service.list(status, purchaseOrderId, page, size);
     }
 
     @GetMapping("/{id}")

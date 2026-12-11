@@ -30,6 +30,13 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     Page<Invoice> findVisibleByStatus(@Param("tenantId") UUID tenantId, @Param("status") InvoiceStatus status,
                                       Pageable pageable);
 
+    @Query("""
+            select i from Invoice i
+            where (i.tenantId = :tenantId or i.supplierTenantId = :tenantId) and i.purchaseOrderId = :purchaseOrderId
+            """)
+    Page<Invoice> findVisibleForOrder(@Param("tenantId") UUID tenantId, @Param("purchaseOrderId") UUID purchaseOrderId,
+                                      Pageable pageable);
+
     List<Invoice> findByTenantIdAndStatusOrderByCreatedAtAsc(UUID tenantId, InvoiceStatus status);
 
     /** Quantities billed per order line on other, non-rejected invoices for the same order. */

@@ -45,13 +45,15 @@ public final class TenantDtos {
             @Size(max = 100) String supplierCode) {
     }
 
-    public record RelationshipResponse(UUID id, UUID customerTenantId, UUID supplierTenantId, String supplierCode,
-                                       RelationshipStatus status, Instant createdAt, Instant updatedAt) {
+    public record RelationshipResponse(UUID id, UUID customerTenantId, String customerName, UUID supplierTenantId,
+                                       String supplierName, String supplierCode, RelationshipStatus status,
+                                       Instant createdAt, Instant updatedAt) {
 
-        public static RelationshipResponse from(SupplierRelationship relationship) {
+        public static RelationshipResponse from(SupplierRelationship relationship, java.util.Map<UUID, String> names) {
             return new RelationshipResponse(relationship.getId(), relationship.getCustomerTenantId(),
-                    relationship.getSupplierTenantId(), relationship.getSupplierCode(), relationship.getStatus(),
-                    relationship.getCreatedAt(), relationship.getUpdatedAt());
+                    names.get(relationship.getCustomerTenantId()), relationship.getSupplierTenantId(),
+                    names.get(relationship.getSupplierTenantId()), relationship.getSupplierCode(),
+                    relationship.getStatus(), relationship.getCreatedAt(), relationship.getUpdatedAt());
         }
     }
 }

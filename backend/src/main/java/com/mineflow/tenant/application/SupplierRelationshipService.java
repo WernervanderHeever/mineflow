@@ -119,6 +119,19 @@ public class SupplierRelationshipService {
         return loadInvolving(relationshipId, SecurityUtils.currentUser().tenantId());
     }
 
+    /** Display names of the organisations on the given relationships (both parties may see each other's name). */
+    @Transactional(readOnly = true)
+    public java.util.Map<UUID, String> organisationNames(java.util.Collection<SupplierRelationship> items) {
+        java.util.Set<UUID> ids = new java.util.HashSet<>();
+        for (SupplierRelationship relationship : items) {
+            ids.add(relationship.getCustomerTenantId());
+            ids.add(relationship.getSupplierTenantId());
+        }
+        java.util.Map<UUID, String> names = new java.util.HashMap<>();
+        tenants.findAllById(ids).forEach(tenant -> names.put(tenant.getId(), tenant.getName()));
+        return names;
+    }
+
     private SupplierRelationship loadInvolving(UUID relationshipId, UUID tenantId) {
         return relationships.findById(relationshipId)
                 .filter(r -> r.getCustomerTenantId().equals(tenantId) || r.getSupplierTenantId().equals(tenantId))

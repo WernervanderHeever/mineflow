@@ -1,6 +1,6 @@
 # Local development environment.
 #   docker compose up -d postgres rabbitmq mailpit   # infrastructure only (run the app from your IDE)
-#   docker compose up -d --build                      # everything, including the backend
+#   docker compose up -d --build                      # everything; web app on http://localhost:3000
 services:
   postgres:
     image: postgres:16-alpine
@@ -54,6 +54,13 @@ services:
       - "8080:8080"
     volumes:
       - document-data:/app/data/documents
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"       # web app: http://localhost:3000
 
 volumes:
   postgres-data:

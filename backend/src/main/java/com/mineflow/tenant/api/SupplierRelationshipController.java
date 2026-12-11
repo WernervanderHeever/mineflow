@@ -1,15 +1,19 @@
 package com.mineflow.tenant.api;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.mineflow.common.response.PageResponse;
 import com.mineflow.tenant.api.TenantDtos.CreateRelationshipRequest;
 import com.mineflow.tenant.api.TenantDtos.RelationshipResponse;
 import com.mineflow.tenant.application.SupplierRelationshipService;
+import com.mineflow.tenant.domain.SupplierRelationship;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,29 +40,35 @@ public class SupplierRelationshipController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ORG_ADMIN','PROCUREMENT_MANAGER')")
     public RelationshipResponse create(@Valid @RequestBody CreateRelationshipRequest request) {
-        return RelationshipResponse.from(service.create(request.supplierTenantId(), request.supplierCode()));
+        return withNames(service.create(request.supplierTenantId(), request.supplierCode()));
     }
 
     @GetMapping
     public PageResponse<RelationshipResponse> list(@RequestParam(defaultValue = "0") int page,
                                                    @RequestParam(defaultValue = "50") int size) {
-        return PageResponse.from(service.list(page, size), RelationshipResponse::from);
+        Page<SupplierRelationship> result = service.list(page, size);
+        Map<UUID, String> names = service.organisationNames(result.getContent());
+        return PageResponse.from(result, relationship -> RelationshipResponse.from(relationship, names));
     }
 
     @GetMapping("/{relationshipId}")
     public RelationshipResponse get(@PathVariable UUID relationshipId) {
-        return RelationshipResponse.from(service.get(relationshipId));
+        return withNames(service.get(relationshipId));
     }
 
     @PostMapping("/{relationshipId}/accept")
     @PreAuthorize("hasAnyRole('SUPPLIER_ADMIN','ORG_ADMIN')")
     public RelationshipResponse accept(@PathVariable UUID relationshipId) {
-        return RelationshipResponse.from(service.accept(relationshipId));
+        return withNames(service.accept(relationshipId));
     }
 
     @PostMapping("/{relationshipId}/suspend")
     @PreAuthorize("hasAnyRole('SUPPLIER_ADMIN','ORG_ADMIN','PROCUREMENT_MANAGER')")
     public RelationshipResponse suspend(@PathVariable UUID relationshipId) {
-        return RelationshipResponse.from(service.suspend(relationshipId));
+        return withNames(service.suspend(relationshipId));
+    }
+
+    private RelationshipResponse withNames(SupplierRelationship relationship) {
+        return RelationshipResponse.from(relationship, service.organisationNames(List.of(relationship)));
     }
 }

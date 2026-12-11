@@ -12,6 +12,17 @@ updates:
     groups:
       maven-minor-and-patch:
         update-types: ["minor", "patch"]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -19,8 +30,18 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # Base images: the Java version is part of the tag (e.g. temurin-21), so it is pinned here and
+  # upgraded deliberately together with <java.version> in the POM.
   - package-ecosystem: docker
     directory: /backend
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "maven"
+      - dependency-name: "eclipse-temurin"
+        versions: [">=22"]
+  - package-ecosystem: docker
+    directory: /frontend
     schedule:
       interval: monthly
     ignore:
