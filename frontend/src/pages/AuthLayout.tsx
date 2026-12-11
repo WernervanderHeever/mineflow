@@ -17,7 +17,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
       <aside className="auth-aside">
         <div className="brand"><Logo size={30} /> MineFlow</div>
         <div className="stack">
-          <h1>Every order, from purchase to payment, in one place.</h1>
+          <p className="tagline">Every order, from purchase to payment, in one place.</p>
           <p style={{ maxWidth: '46ch' }}>
             Mining operators and their suppliers exchange orders, deliveries, receipts and invoices through MineFlow,
             alongside the ERP and accounting systems they already use.

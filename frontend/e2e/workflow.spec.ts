@@ -21,7 +21,7 @@ async function session(browser: Browser, email: string, password: string): Promi
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Good day');
+  await expect(page.getByRole('heading', { name: /^Good day/ })).toBeVisible();
   return page;
 }
 
