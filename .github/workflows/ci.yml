@@ -163,6 +163,10 @@ jobs:
             msg=$(grep -vE '^\s+at ' frontend/e2e.log | grep -A25 -E 'Error|✘|failed' | head -120 | enc)
             [ -n "$msg" ] && echo "::error title=Browser test failures::$msg"
           fi
+          for ctx in $(find frontend/test-results -name error-context.md 2>/dev/null | head -2); do
+            page=$(head -c 12000 "$ctx" | enc)
+            echo "::error title=Page at failure::$page"
+          done
           logs=$(docker compose logs --no-color --tail 60 backend frontend 2>&1 | grep -E 'ERROR|WARN|Exception|error|emerg' | head -60 | enc)
           [ -n "$logs" ] && echo "::error title=Service logs::$logs"
           exit 0

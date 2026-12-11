@@ -52,6 +52,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Honour X-Forwarded-* from the reverse proxy (nginx, load balancer) for scheme, host and client address.
+  forward-headers-strategy: framework
   shutdown: graceful
   error:
     include-stacktrace: never

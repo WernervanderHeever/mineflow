@@ -50,6 +50,7 @@ services:
       MINEFLOW_DB_URL: jdbc:postgresql://postgres:5432/mineflow
       MINEFLOW_RABBITMQ_HOST: rabbitmq
       MINEFLOW_SMTP_HOST: mailpit
+      MINEFLOW_CORS_ORIGINS: http://localhost:3000,http://localhost:5173
     ports:
       - "8080:8080"
     volumes:
